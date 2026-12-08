@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UFC Betting Calculator</title>
+<meta name="claude:search" content="A UFC betting calculator. Enter decimal odds for Team 1, Team 2 and a draw, plus a small stake on the higher-odds fighter, and it sizes the other two bets so both team payouts match and the draw bet covers the total stake. A split decision switch shows results with and without the refund of the losing bet. Similar to a hedge or stake-balancing calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9edf1;--paper:#fff;--ink:#101828;--mut:#5b6573;--line:#d5dbe3;--field:#f5f7f9;--red:#c62828;--blue:#1d4ed8;--grey:#6b7280;--good:#12703a;--bad:#b42318;--on:#101828;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1117;--paper:#151b23;--ink:#e8edf3;--mut:#98a2b0;--line:#2a323d;--field:#0f141a;--red:#ff6b6b;--blue:#6ea0ff;--grey:#9aa4b2;--good:#4cd38a;--bad:#ff8f85;--on:#6ea0ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1117;--paper:#151b23;--ink:#e8edf3;--mut:#98a2b0;--line:#2a323d;--field:#0f141a;--red:#ff6b6b;--blue:#6ea0ff;--grey:#9aa4b2;--good:#4cd38a;--bad:#ff8f85;--on:#6ea0ff;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:620px;margin:0 auto;padding:22px 14px 40px}
+h1,h2,dd{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif}
+h1{font-size:2.1rem;line-height:1.05;margin:0;font-weight:700}
+.sub{margin:6px 0 16px;color:var(--mut)}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.sheet>section{padding:18px}
+.sheet>section+section{border-top:1px solid var(--line)}
+h2{font-size:1.25rem;margin:0 0 6px;font-weight:700;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{font:600 .78rem "Barlow",system-ui,sans-serif;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:1px 9px}
+.c1{--c:var(--red)}.c2{--c:var(--blue)}.cd{--c:var(--grey)}
+.odds{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+label{display:grid;gap:6px;font-size:.88rem;font-weight:600;color:var(--mut)}
+.odds label{border-top:4px solid var(--c);padding-top:8px}
+.stake{margin-top:14px}
+#hi{color:var(--c);font-weight:700}
+input{width:100%;font:500 1.1rem "Barlow",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:9px 11px}
+input:focus-visible,.sw:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.row b{display:block}.row small{color:var(--mut);font-size:.85rem}
+.sw{flex:none;width:48px;height:28px;border-radius:99px;border:0;background:var(--line);position:relative;cursor:pointer}
+.sw span{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.35);transition:transform .15s}
+.sw[aria-checked="true"]{background:var(--on)}
+.sw[aria-checked="true"] span{transform:translateX(20px)}
+.err{margin:14px 0 0;color:var(--bad);font-size:.92rem}
+.hint{color:var(--mut)}
+.res{margin:0}
+.res>div{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.res>div:last-child{border-bottom:0}
+.res>div[class]{box-shadow:inset 4px 0 0 var(--c);padding-left:12px}
+.res dt{font-weight:600}
+.res dd{margin:0;text-align:right;font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums}
+.res small{display:block;font:400 .8rem "Barlow",system-ui,sans-serif;color:var(--mut)}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.95rem;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+tbody tr:last-child td{border-bottom:0}
+th{color:var(--mut);font-weight:600;font-size:.82rem}
+</style>
+</head>
+<body>
+<main class="wrap">
+<h1>UFC betting calculator</h1>
+<p class="sub">Decimal odds. Bet a small amount on the higher-odds side and the other bets are sized for you.</p>
+<div class="sheet">
+<section aria-label="Inputs">
+<div class="odds">
+<label class="c1">Team 1 odds<input id="o1" inputmode="decimal" autocomplete="off"></label>
+<label class="c2">Team 2 odds<input id="o2" inputmode="decimal" autocomplete="off"></label>
+<label class="cd">Draw odds<input id="od" inputmode="decimal" autocomplete="off"></label>
+</div>
+<label class="stake"><span>Bet on <span id="hi">the higher-odds team</span></span><input id="stake" inputmode="decimal" autocomplete="off"></label>
+<div class="row">
+<div><b id="splitLabel">Split decision</b><small>The losing team’s bet is refunded and the other team wins</small></div>
+<button type="button" id="split" class="sw" role="switch" aria-checked="true" aria-labelledby="splitLabel"><span></span></button>
+</div>
+<p id="err" class="err" hidden>Enter odds above 1.00 and a bet above 0.</p>
+</section>
+<section aria-live="polite">
+<h2>Results <span class="pill" id="mode"></span></h2>
+<dl class="res" id="res"></dl>
+</section>
+<section>
+<h2>Every outcome</h2>
+<div class="tw"><table>
+<thead><tr><th>Outcome</th><th>Payout</th><th>Net</th></tr></thead>
+<tbody id="tb"></tbody>
+</table></div>
+</section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const f=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=id=>parseFloat($(id).value.replace(',','.'));
+let split=true;
+
+function render(){
+  const o1=num('o1'),o2=num('o2'),od=num('od'),x=num('stake');
+  const ok=o1>1&&o2>1&&od>1&&x>0;
+  const hi1=o1>=o2;
+  const known=o1>1&&o2>1;
+  $('hi').textContent=known?(hi1?'Team 1':'Team 2')+' (higher odds)':'the higher-odds team';
+  $('hi').className=known?(hi1?'c1':'c2'):'';
+  $('mode').textContent='Split decision '+(split?'on':'off');
+  const bad=['o1','o2','od','stake'].some(id=>$(id).value.trim()!==''&&!(num(id)>(id==='stake'?0:1)));
+  $('err').hidden=ok;
+  $('err').className=bad?'err':'err hint';
+  $('err').textContent=bad?'Odds must be above 1.00 and the bet above 0.':'Enter all four values to see results.';
+  if(!ok){
+    $('res').innerHTML=['Bet on Team 1','Bet on Team 2','Bet on Draw','Total Investment','Minimum Guaranteed Payout','Maximum Possible Payout','Maximum Profit','Minimum Loss','Maximum Loss'].map(k=>`<div><dt>${k}</dt><dd>—</dd></div>`).join('');
+    $('tb').innerHTML='';
+    return;
+  }
+  const hiOdds=Math.max(o1,o2),loOdds=Math.min(o1,o2);
+  const other=x*hiOdds/loOdds;           // lower-odds team: payout matches the higher-odds team
+  const b1=hi1?x:other,b2=hi1?other:x;
+  const bd=(b1+b2)/(od-1);                // draw pays back exactly the total investment
+  const T=b1+b2+bd;
+  const E=1e-9*Math.max(1,T);
+  const tag=split?' (non-split)':'';
+  const sc=[
+    {n:'Team 1 wins'+tag,pay:b1*o1},
+    {n:'Team 2 wins'+tag,pay:b2*o2},
+    {n:'Draw',pay:bd*od}
+  ];
+  if(split)sc.push(
+    {n:'Team 1 wins by split decision',pay:b1*o1+b2},
+    {n:'Team 2 wins by split decision',pay:b2*o2+b1}
+  );
+  const pays=sc.map(s=>s.pay);
+  const minP=Math.min(...pays),maxP=Math.max(...pays);
+  const at=fn=>sc.filter(fn).map(s=>s.n).join(' / ');
+  const maxProfit=Math.max(0,maxP-T);
+  const losses=sc.filter(s=>T-s.pay>E);
+  const minLoss=losses.length?Math.min(...losses.map(s=>T-s.pay)):0;
+  const maxLoss=losses.length?Math.max(...losses.map(s=>T-s.pay)):0;
+  const rows=[
+    {k:'Bet on Team 1',v:f(b1),r:'c1'},
+    {k:'Bet on Team 2',v:f(b2),r:'c2'},
+    {k:'Bet on Draw',v:f(bd),r:'cd'},
+    {k:'Total Investment',v:f(T)},
+    {k:'Minimum Guaranteed Payout',v:f(minP),n:at(s=>s.pay-minP<E)},
+    {k:'Maximum Possible Payout',v:f(maxP),n:at(s=>maxP-s.pay<E)},
+    {k:'Maximum Profit',v:f(maxProfit),n:'Maximum payout minus total investment',c:maxProfit>E?'good':''},
+    {k:'Minimum Loss',v:f(minLoss),n:losses.length?'Smallest loss: '+at(s=>T-s.pay>E&&T-s.pay-minLoss<E):'No outcome loses money',c:minLoss>E?'bad':''},
+    {k:'Maximum Loss',v:f(maxLoss),n:losses.length?'Largest loss: '+at(s=>T-s.pay>E&&maxLoss-(T-s.pay)<E):'No outcome loses money',c:maxLoss>E?'bad':''}
+  ];
+  $('res').innerHTML=rows.map(o=>`<div${o.r?` class="${o.r}"`:''}><dt>${o.k}</dt><dd class="${o.c||''}">${o.v}${o.n?`<small>${o.n}</small>`:''}</dd></div>`).join('');
+  $('tb').innerHTML=sc.map(s=>{
+    const d=s.pay-T;
+    const cls=d>E?'good':d<-E?'bad':'';
+    const txt=d>E?'+'+f(d):d<-E?'−'+f(-d):f(0);
+    return `<tr><td>${s.n}</td><td>${f(s.pay)}</td><td class="${cls}">${txt}</td></tr>`;
+  }).join('');
+}
+['o1','o2','od','stake'].forEach(id=>$(id).addEventListener('input',render));
+$('split').addEventListener('click',()=>{split=!split;$('split').setAttribute('aria-checked',split);render();});
+render();
+</script>
+</body>
+</html>
